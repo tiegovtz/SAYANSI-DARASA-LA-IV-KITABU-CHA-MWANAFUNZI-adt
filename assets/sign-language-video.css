@@ -1,29 +1,57 @@
-/* Keep the native sign-language player reachable and touch-draggable. */
+/* Reserve a separate reading area while the signer is open. Content scrolls
+ * inside that area, so it cannot move underneath the video or navigation. */
+html[data-sign-language-layout],
+html[data-sign-language-layout] body {
+  overflow: hidden;
+}
+html[data-sign-language-layout] body > main {
+  position: fixed !important;
+  left: var(--sign-reading-left) !important;
+  top: var(--sign-reading-top) !important;
+  width: var(--sign-reading-width) !important;
+  height: var(--sign-reading-height) !important;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 0 1rem !important;
+  overflow: auto;
+  scroll-padding: 1rem;
+  overscroll-behavior: contain;
+}
+html[data-sign-language-layout] body > main:focus-visible {
+  outline: 3px solid #036f8c;
+  outline-offset: -3px;
+}
 [data-sign-language-player] {
+  position: fixed !important;
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
   z-index: 59 !important;
-  max-width: calc(100vw - 2rem) !important;
+  left: var(--sign-player-left) !important;
+  top: var(--sign-player-top) !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: var(--sign-player-width) !important;
+  max-width: none !important;
+  height: auto !important;
+  padding-top: 44px;
+}
+[data-sign-language-player] > [role="button"] {
+  display: none !important;
+}
+[data-sign-language-player] > button {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
 }
 [data-sign-language-player] video {
   display: block !important;
   width: 100% !important;
+  height: var(--sign-video-height) !important;
+  max-height: none !important;
+  object-fit: contain;
   visibility: visible !important;
   opacity: 1 !important;
-}
-[data-sign-language-drag-handle] {
-  touch-action: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-}
-@media (max-width: 767.98px) {
-  [data-sign-language-player] {
-    max-width: calc(100vw - 1rem) !important;
-    max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom)) !important;
-  }
-  [data-sign-language-player] video {
-    max-height: calc(100dvh - 7.25rem - env(safe-area-inset-bottom)) !important;
-  }
-  [data-sign-language-drag-handle] { min-height: 44px !important; }
 }

@@ -11,7 +11,7 @@
     "#content>section{background-color:#fff!important;background-image:none!important}",
     "#content>section>.absolute[class*='bg-gradient-to-'][class*='from-cyan-'],#content>section>.absolute[class*='bg-cyan-']{display:none!important}",
     "#content, #content *{font-family:'Atkinson Hyperlegible',sans-serif!important}",
-    "#content section p,#content section li,#content section td,#content section th,#content section div[data-id]:not([role='button']){text-align:justify;text-justify:inter-word}",
+    "#content section p,#content section li,#content section td,#content section th,#content section div[data-id]:not([role='button']){text-align:start;text-justify:auto}",
     "#content section h1,#content section h2,#content section h3,#content section h4,#content section h5,#content section h6,#content section .text-center{font-family:'Atkinson Hyperlegible',sans-serif!important}",
     "#content section h1.text-center,#content section h2.text-center,#content section h3.text-center,#content section h4.text-center,#content section .text-center{text-align:center!important}",
     "#content section .text-right{text-align:right!important}",
@@ -240,7 +240,8 @@
     addPageThirtyNineAnswer("pg032_n0048", "Jibu la swali la 12 kuhusu michezo muhimu kwa afya ya mwili");
   }
   function improvePageThirtyThreeTable() {
-    if (pageName() !== "pg033_sec001.html") return;
+    var section = document.querySelector('[data-section-id="pg033_sec001"]');
+    if (!section) return;
     [
       "pg033_n0004", "pg033_n0006", "pg033_n0008",
       "pg033_im004", "pg033_im001", "pg033_im003", "pg033_im002"
@@ -249,11 +250,12 @@
         node.removeAttribute("data-id");
       });
     });
-    document.querySelectorAll("table tr").forEach(function (row, index) {
+    section.querySelectorAll("table tr").forEach(function (row, index) {
       if (index === 0) return;
-      var cells = row.querySelectorAll("td");
+      var cells = row.cells;
       if (cells.length < 3 || cells[2].querySelector("textarea")) return;
-      var letter = (cells[0].textContent || "").trim();
+      var rowLabel = cells[0].querySelector("[data-id]") || cells[0];
+      var letter = (rowLabel.textContent || "").trim();
       var answer = document.createElement("textarea");
       answer.className = "matrix-sign-meaning-answer";
       answer.dataset.responseFor = "pg033-sign-" + index;
@@ -261,7 +263,6 @@
       answer.setAttribute("tabindex", "0");
       cells[2].appendChild(answer);
     });
-    var section = document.querySelector('[data-section-id="pg033_sec001"]');
     if (section && !document.querySelector("#pg033-submit-meanings")) {
       var controls = document.createElement("div");
       controls.className = "matrix-sign-controls";
@@ -373,10 +374,84 @@
   hideDockResponseSubmit();
   keepSinglePageTwentySevenSubmit();
   removePageOneSixtyEightSubmit();
+  new MutationObserver(improvePageThirtyThreeTable).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(hideDockResponseSubmit).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(keepSinglePageTwentySevenSubmit).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(removePageOneSixtyEightSubmit).observe(document.body, { childList: true, subtree: true });
 })();
+// Preserve one set of answers and explicit header associations as tables reflow.
+(function makeBookTablesResponsive() {
+  var scheduled = false;
+  var observers = new Map();
+  function prepareTables() {
+    scheduled = false;
+    observers.forEach(function (observer, table) {
+      if (!table.isConnected) { observer.disconnect(); observers.delete(table); }
+    });
+    document.querySelectorAll("#content table:not([data-responsive-table])").forEach(function (table, tableIndex) {
+      var headerRow = table.rows[0];
+      if (!headerRow) return;
+      var section = table.closest("[data-section-id]");
+      var prefix = (section ? section.dataset.sectionId : "book") + "-table-" + tableIndex;
+      table.dataset.responsiveTable = "true";
+      table.setAttribute("role", "table");
+      var head = table.tHead || table.createTHead();
+      head.appendChild(headerRow);
+      head.setAttribute("role", "rowgroup");
+      headerRow.setAttribute("role", "row");
+      var headers = Array.from(headerRow.cells).map(function (cell, index) {
+        if (cell.tagName !== "TH") {
+          var heading = document.createElement("th");
+          Array.from(cell.attributes).forEach(function (attribute) { heading.setAttribute(attribute.name, attribute.value); });
+          while (cell.firstChild) heading.appendChild(cell.firstChild);
+          cell.replaceWith(heading);
+          cell = heading;
+        }
+        if (!cell.textContent.trim()) cell.textContent = "Jibu";
+        cell.removeAttribute("aria-hidden");
+        cell.scope = "col";
+        cell.id = cell.id || prefix + "-column-" + index;
+        cell.setAttribute("role", "columnheader");
+        return cell;
+      });
+      Array.from(table.tBodies).forEach(function (body) { body.setAttribute("role", "rowgroup"); });
+      Array.from(table.rows).slice(1).forEach(function (row, rowIndex) {
+        row.setAttribute("role", "row");
+        var rowHeader = row.querySelector('th[scope="row"]');
+        if (rowHeader) rowHeader.id = rowHeader.id || prefix + "-row-" + rowIndex;
+        Array.from(row.cells).forEach(function (cell, columnIndex) {
+          var header = headers[columnIndex];
+          if (!header) return;
+          cell.setAttribute("role", cell === rowHeader ? "rowheader" : "cell");
+          cell.setAttribute("headers", header.id + (rowHeader && rowHeader !== cell ? " " + rowHeader.id : ""));
+          if (cell.getAttribute("aria-hidden") === "true" || !cell.textContent.trim() && !cell.querySelector("input,textarea,img")) return;
+          var label = document.createElement("span");
+          label.className = "responsive-cell-label";
+          label.setAttribute("aria-hidden", "true");
+          label.textContent = header.textContent.trim();
+          cell.prepend(label);
+        });
+      });
+      function resizeTable() {
+        var next = table.parentElement.clientWidth < 640 ? "cards" : "table";
+        if (table.dataset.tableLayout !== next) table.dataset.tableLayout = next;
+        head.classList.toggle("sr-only", next === "cards");
+      }
+      var observer = new ResizeObserver(resizeTable);
+      observers.set(table, observer);
+      observer.observe(table.parentElement);
+      resizeTable();
+    });
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(prepareTables);
+  }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  prepareTables();
+})();
+
 // Keep long science activity pages aligned to the top after the internal
 // next/previous navigation swaps page markup without a full browser reload.
 (function keepScienceStepsVisibleAfterNavigation() {
