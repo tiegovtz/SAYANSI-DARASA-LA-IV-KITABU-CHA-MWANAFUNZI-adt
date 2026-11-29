@@ -281,7 +281,6 @@ body {
 #content {
   position: relative;
   width: min(100%, 54rem) !important;
-  margin-inline: auto !important;
   min-height: calc(100vh - 5.5rem);
   box-sizing: border-box;
   background: #ffffff !important;
@@ -390,8 +389,8 @@ body {
 
 #content section:not([data-section-id="pg001_sec001"]) p:not(.text-center),
 #content section:not([data-section-id="pg001_sec001"]) li {
-  text-align: start;
-  text-justify: auto;
+  text-align: justify;
+  text-justify: inter-word;
 }
 
 #content section:not([data-section-id="pg001_sec001"]) p + p {
@@ -403,14 +402,6 @@ body {
   max-width: 100%;
   height: auto;
   margin-inline: auto;
-}
-
-/* Let paired illustrations and the PDF-style page fit the reading pane. */
-#content .flex > img.flex-1 {
-  min-width: 0;
-}
-#content .pdf-page-157 {
-  width: min(780px, 100%);
 }
 
 #content img.hidden {
@@ -498,7 +489,7 @@ body {
   }
 
   #content table {
-    min-width: 0;
+    min-width: 42rem;
   }
 
   #content table th,
@@ -518,57 +509,6 @@ body {
   #content span:has(> [data-figure-caption-prefix="true"]) {
     font-size: 14px !important;
   }
-}
-
-/* Keep the same table and response fields when narrow reading areas reflow. */
-#content table[data-responsive-table] {
-  min-width: 0 !important;
-  max-width: 100%;
-  table-layout: fixed;
-  overflow-wrap: anywhere;
-}
-#content table[data-responsive-table] input,
-#content table[data-responsive-table] textarea {
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-.responsive-cell-label { display: none; }
-#content table[data-table-layout="cards"] {
-  display: block;
-  width: 100%;
-  overflow: visible;
-  border: 0;
-}
-#content table[data-table-layout="cards"] > colgroup { display: none; }
-#content table[data-table-layout="cards"] > thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-#content table[data-table-layout="cards"] > tbody { display: block; }
-#content table[data-table-layout="cards"] > tbody > tr {
-  display: block;
-  margin-bottom: 1rem;
-}
-#content table[data-table-layout="cards"] > tbody > tr > :is(th, td) {
-  display: block;
-  width: auto !important;
-  min-width: 0;
-  height: auto;
-  text-align: start !important;
-}
-#content table[data-table-layout="cards"] .responsive-cell-label {
-  display: block;
-  margin-bottom: .35rem;
-  font-weight: 700;
-  text-align: start;
-}
-#content table[data-table-layout="cards"] img {
-  max-width: min(100%, 13rem);
 }
 
 /* Consistent compact Fikiri callouts throughout the textbook. */
